@@ -3,22 +3,20 @@ class Parser:
         self.inputFile = inputFile
 
     def parse(self):
+        headingPrefixes = ('#', '##', '###', '####', '#####', '######')
         with open(self.inputFile, 'r') as file:
-            fileContent = file.read()
-        lines = fileContent.split('\n')
+            lines = file.read().splitlines()
+        
         parsedLines = []
         for line in lines:
-            if line.split(' ')[0] == '#':
-                parsedLines.append((" ".join(line.split(' ')[1:]), "h1"))
-            elif line.split(' ')[0] == '##':
-                parsedLines.append((" ".join(line.split(' ')[1:]), "h2"))
-            elif line.split(' ')[0] == '###':
-                parsedLines.append((" ".join(line.split(' ')[1:]), "h3"))
-            elif line.split(' ')[0] == '####':
-                parsedLines.append((" ".join(line.split(' ')[1:]), "h4"))
-            elif line.split(' ')[0] == '#####':
-                parsedLines.append((" ".join(line.split(' ')[1:]), "h5"))
-            elif line.split(' ')[0] == '######':
-                parsedLines.append((" ".join(line.split(' ')[1:]), "h6"))
+            parts = line.split(' ', 1)
+            prefix = parts[0]
+            content = parts[1]
+
+            if prefix in headingPrefixes and content:
+                type = f'h{len(prefix)}'
+                parsedLines.append((content, type))
+            else:
+                parsedLines.append((content, 'p'))
 
         return parsedLines
