@@ -1,6 +1,8 @@
 class Parser:
-    def __init__(self, input_data):
-        self.input_data = input_data
+    def __init__(self, inputFile):
+        self.inputFile = inputFile
 
     def parse(self):
-        pass
+        with open(self.inputFile, 'r') as file:
+            fileContent = file.read()
+        return fileContent.split('\n')
