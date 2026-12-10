@@ -1,7 +1,7 @@
 class Renderer:
-    def __init__(self, parsedData):
-        self.parsedData = parsedData
+    def __init__(self, parsedLines):
+        self.parsedLines = parsedLines
 
     def render(self):
-        for i in range(len(self.parsedData)):
-            print(self.parsedData[i])
+        for line in self.parsedLines:
+            print(line)
