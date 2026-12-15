@@ -1,27 +1,56 @@
+import re
+
 class Parser:
+    g_headingPrefixes = ('#', '##', '###', '####', '#####', '######')
+    g_listPrefixes = ('-', '*')
+    g_formatRegexPattern = re.compile(r"(\*\*.*?\*\*|_[^_]+_|~~.*?~~|`[^`]+`)")
+
     def __init__(self, inputFile):
         self.inputFile = inputFile
 
-    def parse(self):
-        headingPrefixes = ('#', '##', '###', '####', '#####', '######')
-        unorderedListPrefixes = ('-', '*')
+    def parseInline(self, text):
+        tokens = []
+        for part in self.g_formatRegexPattern.split(text):
+            if not part:
+                continue
+            if part.startswith('**') and part .endswith('**') and len(part) > 4:
+                tokens.append((part[2:-2], "b"))
+            elif part.startswith('_') and part .endswith('_') and len(part) > 2:
+                tokens.append((part[1:-1], "i"))
+            elif part.startswith('~~') and part .endswith('~~') and len(part) > 4:
+                tokens.append((part[2:-2], "s"))
+            elif part.startswith('`') and part .endswith('`') and len(part) > 2:
+                tokens.append((part[1:-1], "code"))
+            else:
+                tokens.append((part, "text"))
+        # print(tokens)
+        return tuple(tokens)
 
+    def parseLine(self, line):
+        stripped = line.strip()
+        if not stripped:
+            return None
+
+        parts = line.split(" ", 1)
+        prefix, rest = parts[0], (parts[1] if len(parts) > 1 else "")
+
+        if prefix in self.g_headingPrefixes and rest:
+            return (f'h{len(prefix)}', self.parseInline(rest))
+        if prefix in self.g_listPrefixes and rest:
+            return ('ul', self.parseInline(rest))
+        if prefix == '>' and rest:
+            return ("quote", self.parseInline(rest))
+
+        return ('p', self.parseInline(line))
+
+    def parse(self):
         with open(self.inputFile, 'r') as file:
             lines = file.read().splitlines()
+            # print(lines)
         
         parsedLines = []
         for line in lines:
-            parts = line.split(' ', 1)
-            prefix = parts[0]
-            content = parts[1] if len(parts) > 1 else ''
-
-            if prefix in headingPrefixes and content:
-                type = f'h{len(prefix)}'
-                parsedLines.append((content, type))
-            elif prefix in unorderedListPrefixes and content:
-                type = 'ul'
-                parsedLines.append((content, type))
-            else:
-                parsedLines.append((content, 'p'))
-
+            item = self.parseLine(line)
+            if item is not None:
+                parsedLines.append(item)
         return parsedLines
