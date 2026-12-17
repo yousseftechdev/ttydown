@@ -3,7 +3,8 @@ import re
 class Parser:
     g_headingPrefixes = ('#', '##', '###', '####', '#####', '######')
     g_listPrefixes = ('-', '*')
-    g_formatRegexPattern = re.compile(r"(\*\*.*?\*\*|_[^_]+_|~~.*?~~|`[^`]+`)")
+    g_orderedListPattern = re.compile(r'^(\d+)\.\s+(.*)$')
+    g_formatRegexPattern = re.compile(r'(\*\*.*?\*\*|_[^_]+_|~~.*?~~|`[^`]+`)')
     
 
     def __init__(self, inputFile):
@@ -49,10 +50,16 @@ class Parser:
     #     # print(tokens)
     #     return tuple(tokens)
 
-    def parseLine(self, line):
+    def parseLine(self, line, orderedListCounter=0):
         stripped = line.strip()
         if not stripped:
             return None
+
+        # Match and check if line is part of an ordered list
+        orderedListMatch = self.g_orderedListPattern.match(line)
+        if orderedListMatch:
+            rest = orderedListMatch.group(2)
+            return (self.parseInline(rest), 'ol', orderedListCounter)
 
         parts = line.split(" ", 1)
         prefix, rest = parts[0], (parts[1] if len(parts) > 1 else "")
@@ -72,8 +79,16 @@ class Parser:
             # print(lines)
         
         parsedLines = []
+        orderedListCounter = 0
+
         for line in lines:
-            item = self.parseLine(line)
+            if self.g_orderedListPattern.match(line):
+                orderedListCounter += 1
+                item = self.parseLine(line, orderedListCounter)
+            else:
+                orderedListCounter = 0
+                item = self.parseLine(line)
+        
             if item is not None:
                 parsedLines.append(item)
         return parsedLines
