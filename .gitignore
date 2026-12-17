@@ -2,3 +2,4 @@ __pycache__/
 venv/
 .vscode/
 utils/__pycache__/
+utils/__pycache__/parser.cpython-313.pyc

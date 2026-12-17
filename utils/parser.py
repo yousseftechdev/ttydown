@@ -4,27 +4,50 @@ class Parser:
     g_headingPrefixes = ('#', '##', '###', '####', '#####', '######')
     g_listPrefixes = ('-', '*')
     g_formatRegexPattern = re.compile(r"(\*\*.*?\*\*|_[^_]+_|~~.*?~~|`[^`]+`)")
+    
 
     def __init__(self, inputFile):
         self.inputFile = inputFile
+        print(self.g_formatRegexPattern.split("_**regex debug message**_"))
 
+    # New parseInline(), parses recursively for nested formatting
     def parseInline(self, text):
         tokens = []
         for part in self.g_formatRegexPattern.split(text):
             if not part:
                 continue
-            if part.startswith('**') and part .endswith('**') and len(part) > 4:
-                tokens.append((part[2:-2], "b"))
-            elif part.startswith('_') and part .endswith('_') and len(part) > 2:
-                tokens.append((part[1:-1], "i"))
-            elif part.startswith('~~') and part .endswith('~~') and len(part) > 4:
-                tokens.append((part[2:-2], "s"))
-            elif part.startswith('`') and part .endswith('`') and len(part) > 2:
+            if part.startswith('**') and part.endswith('**') and len(part) > 4:
+                tokens.append((self.parseInline(part[2:-2]), "b"))
+            elif part.startswith('_') and part.endswith('_') and len(part) > 2:
+                tokens.append((self.parseInline(part[1:-1]), "i"))
+            elif part.startswith('~~') and part.endswith('~~') and len(part) > 4:
+                tokens.append((self.parseInline(part[2:-2]), "s"))
+            elif part.startswith('`') and part.endswith('`') and len(part) > 2:
                 tokens.append((part[1:-1], "code"))
             else:
                 tokens.append((part, "text"))
+        
         # print(tokens)
         return tuple(tokens)
+
+    # Deprecated function
+    # def parseInline(self, text):
+    #     tokens = []
+    #     for part in self.g_formatRegexPattern.split(text):
+    #         if not part:
+    #             continue
+    #         if part.startswith('**') and part.endswith('**') and len(part) > 4:
+    #             tokens.append((part[2:-2], "b"))
+    #         elif part.startswith('_') and part .endswith('_') and len(part) > 2:
+    #             tokens.append((part[1:-1], "i"))
+    #         elif part.startswith('~~') and part .endswith('~~') and len(part) > 4:
+    #             tokens.append((part[2:-2], "s"))
+    #         elif part.startswith('`') and part .endswith('`') and len(part) > 2:
+    #             tokens.append((part[1:-1], "code"))
+    #         else:
+    #             tokens.append((part, "text"))
+    #     # print(tokens)
+    #     return tuple(tokens)
 
     def parseLine(self, line):
         stripped = line.strip()
@@ -35,13 +58,13 @@ class Parser:
         prefix, rest = parts[0], (parts[1] if len(parts) > 1 else "")
 
         if prefix in self.g_headingPrefixes and rest:
-            return (f'h{len(prefix)}', self.parseInline(rest))
+            return (self.parseInline(rest), f'h{len(prefix)}')
         if prefix in self.g_listPrefixes and rest:
-            return ('ul', self.parseInline(rest))
+            return (self.parseInline(rest), 'ul')
         if prefix == '>' and rest:
-            return ("quote", self.parseInline(rest))
+            return (self.parseInline(rest), 'quote')
 
-        return ('p', self.parseInline(line))
+        return (self.parseInline(line), 'p')
 
     def parse(self):
         with open(self.inputFile, 'r') as file:
