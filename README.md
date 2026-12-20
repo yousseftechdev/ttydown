@@ -11,13 +11,11 @@ It takes an input markdown file, parses its content recursively into an AST styl
 ttydown file.md
 ```
 
-## Planned features:
-- Code blocks
+## Plans:
 - Syntax highlighting for code blocks
 - Interactive markdown editor with preview
-- Hyperlinks
 - Actual headings with different font sizes instead of color coding
+- Remove debugger
 
 ## Current limitations
 - No different font sizes because of terminal emulator limitations
-- No clickable links because of terminal emulator limitations
