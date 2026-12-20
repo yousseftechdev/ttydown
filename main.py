@@ -4,6 +4,7 @@ from pathlib import Path
 
 from utils.parser import Parser
 from utils.renderer import Renderer
+from utils.tuiRenderer import TuiRenderer
 
 __version__ = '1.0'
 
@@ -19,6 +20,11 @@ def commandParserSetup():
         help='Markdown file to display'
     )
     cmdparser.add_argument(
+        "--tui",
+        action="store_true",
+        help="Print ANSI-formatted output to stdout instead of opening the TUI",
+    )
+    cmdparser.add_argument(
         '-na', '--no-ansi',
         action='store_true',
         help='Disable ANSI color and formatting output'
@@ -26,7 +32,7 @@ def commandParserSetup():
     cmdparser.add_argument(
         '-d', '--debug',
         action='store_true',
-        help='Print parsed AST tuples instead of rendering',
+        help='Enable debug prints left in the code',
     )
     cmdparser.add_argument(
         '-v', '--version',
@@ -43,18 +49,19 @@ def main():
         print(f'ttydown: {args.file}: No such file', file=sys.stderr)
         return 1
     try:
-        parsed = Parser(args.file).parse()
+        parsed = Parser(inputFile=args.file, debugMode=args.debug).parse()
     except OSError as exc:
         print(f'ttydown: {args.file}: {exc.strerror or exc}', file=sys.stderr)
         return 1
 
-    if args.debug:
-        for entry in parsed:
-            print(entry)
-        return 0
+    if args.tui:
+        try:
+            TuiRenderer(parsed).render()
+        except:
+            return 0
 
     useAnsi = False if args.no_ansi else None
-    Renderer(parsed, useAnsi=useAnsi).render()
+    Renderer(parsedLines=parsed, debugMode=args.debug, useAnsi=useAnsi).render()
     return 0
 
 if __name__ == '__main__':
