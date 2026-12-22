@@ -1,5 +1,10 @@
 import sys
-from utils.debugger import Debugger
+import re
+from pygments import highlight
+from pygments.formatters import Terminal256Formatter
+from pygments.lexers import get_lexer_by_name
+from pygments.util import ClassNotFound
+from utils.debugger import Debugger # type: ignore
 
 class Renderer:
     ansiOpen = {
@@ -20,15 +25,40 @@ class Renderer:
         'h5': '\x1b[1;35m',
         'h6': '\x1b[1m',
     }
+    codeBg = '\x1b[48;5;236m'
+    codeFg = '\x1b[38;5;252m'
+    ansiReset = re.compile(r'\x1b\[((?:00|0|39|49)(?:;(?:00|0|39|49))*)m')
+    ansiSeq = re.compile(r'\x1b\[[0-9;]*m')
 
     def __init__(self, parsedLines, debugMode, useAnsi=None):
         self.parsedLines = parsedLines
         self.useAnsi = sys.stdout.isatty() if useAnsi is None else useAnsi
         self.debugMode = debugMode
         self.debugger = Debugger(debugMode)
+        self.codeFormatter = Terminal256Formatter(style='monokai')
+
+    def _keepCodeStyle(self, line):
+        def restore(match):
+            codes = match.group(1).split(';')
+            out = match.group(0)
+            if any(c in ('00', '0', '49') for c in codes):
+                out += self.codeBg
+            if any(c in ('00', '0', '39') for c in codes):
+                out += self.codeBg
+            return out
+        return self.ansiReset.sub(restore, line)
 
     def _color(self, code, text):
         return f'{code}{text}\x1b[0m' if self.useAnsi else text
+
+    def _highlightCode(self, code, lang):
+        if not lang:
+            return code
+        try:
+            lexer = get_lexer_by_name(lang, stripnl=False, ensurenl=False)
+        except ClassNotFound:
+            return code
+        return highlight(code, lexer, self.codeFormatter)
 
     def _renderInline(self, tokens):
         if isinstance(tokens, str):
@@ -45,7 +75,7 @@ class Renderer:
             if kind == 'text':
                 parts.append(payload)
             elif kind == 'code':
-                parts.append(self._color('\x1b[48;5;236m\x1b[38;5;252m', payload))
+                parts.append(self._color(f'{self.codeBg}{self.codeFg}', payload))
             elif kind == 'link':
                 innerTokens = payload
                 url = metadata
@@ -86,22 +116,22 @@ class Renderer:
             italic = self._color('\x1b[3m', rendered)
             return f'  {bar} {italic}'
         if tag == 'codeblock':
-            code = payload
+            code = payload.expandtabs(4)
             lang = metadata
-            lines = code.splitlines()
 
             if self.useAnsi:
-                backgroundAndForeground = '\x1b[48;5;236m\x1b[38;5;252m'
-                coloredLines = [f'{backgroundAndForeground}    {l} \x1b[K\x1b[0m' for l in lines]
-                res = '\n'.join(coloredLines)
-                if lang:
-                    res = f'\x1b[1;38;5;252m {lang} ' + '\n' + res
-                return res
-            else:
-                indented = '\n'.join(f'    {l}' for l in lines)
-                if lang:
-                    return f'[{lang}]\n{indented}'
-                return indented
+                lines = self._highlightCode(code, lang).splitlines()
+                widths = [len(self.ansiSeq.sub('', l)) for l in lines]
+                maxWidth = max(widths, default=0)
+
+            styled = [
+                f'{self.codeBg}{self.codeFg}  {self._keepCodeStyle(l)}{" " * (maxWidth - w)} \x1b[0m'
+                for l, w in zip(lines, widths)
+            ]
+            res = '\n'.join(styled)
+            if lang:
+                res = f'{self.codeBg}{self.codeFg} {lang} \x1b[0m\n' + res
+            return res
 
         return rendered
 

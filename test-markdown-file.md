@@ -11,12 +11,16 @@
 
 this is `code`
 
-```py
-print('this is a code block')
-print('Hello World!')
+```cpp
+include <stdio>
+using namespace stdio
+int main() {
+    cout << "Hello world" << endln;
+    return 0;
+}
 ```
 
-[linky time!](https://example.com)
+[linky time!](https://en.wikipedia.org/wiki/Foo_(bar))
 
 - Unordered 1
 * Unordered 2

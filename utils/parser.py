@@ -92,7 +92,6 @@ class Parser:
                     inCodeBlock = False
                     # Append the accumilated text as a single tuple
                     parsedLines.append(('\n'.join(codeBlockLines), 'codeblock', codeBlockLang))
-                    # self.debugger.print(codeBlockLang)
                 continue
 
             if inCodeBlock:

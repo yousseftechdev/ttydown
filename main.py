@@ -4,7 +4,6 @@ from pathlib import Path
 
 from utils.parser import Parser
 from utils.renderer import Renderer
-from utils.tuiRenderer import TuiRenderer
 
 __version__ = '1.0'
 
@@ -18,11 +17,6 @@ def commandParserSetup():
         'file',
         type=Path,
         help='Markdown file to display'
-    )
-    cmdparser.add_argument(
-        "--tui",
-        action="store_true",
-        help="Print ANSI-formatted output to stdout instead of opening the TUI",
     )
     cmdparser.add_argument(
         '-na', '--no-ansi',
@@ -53,12 +47,6 @@ def main():
     except OSError as exc:
         print(f'ttydown: {args.file}: {exc.strerror or exc}', file=sys.stderr)
         return 1
-
-    if args.tui:
-        try:
-            TuiRenderer(parsed).render()
-        except:
-            return 0
 
     useAnsi = False if args.no_ansi else None
     Renderer(parsedLines=parsed, debugMode=args.debug, useAnsi=useAnsi).render()
