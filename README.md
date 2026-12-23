@@ -12,11 +12,9 @@ ttydown file.md
 ```
 
 ## Plans:
-- Interactive markdown editor with preview
-- Actual headings with different font sizes instead of color coding
-- Remove debugger
-- Image support
-- Backslash escapes
+- ~~Interactive markdown editor with preview~~ (Don't know about this one lwk)
+- ~~Actual headings with different font sizes instead of color coding~~ (Nor this one)
+- Image rendering support
 - HTML tags
 
 ## Current limitations

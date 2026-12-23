@@ -1,23 +1,24 @@
 import regex
-from utils.debugger import Debugger # type: ignore
 
 class Parser:
     headingPrefixes = ('#', '##', '###', '####', '#####', '######')
     listPrefixes = ('-', '*')
     orderedListPattern = regex.compile(r'^(\d+)\.\s+(.*)$')
+    escChar = r'''[!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~]'''
+    escapePattern = regex.compile(rf'\\({escChar})')
     formatRegexPattern = regex.compile(
-        r'\[[^\]]+\]\((?:[^()]|(?P<p>\((?:[^()]|(?&p))*\)))+\)'
-        r'|\*\*.*?\*\*'
-        r'|_[^_]+_'
-        r'|~~.*?~~'
-        r'|`[^`]+`'
+        r'`[^`]+`'
+        rf'|(?P<esc>\\{escChar})'
+        r'|!\[(?P<img_alt>(?:\\.|[^\]\\])*)\]\((?P<img_url>(?:\\.|[^()\\]|(?P<p_img>\((?:\\.|[^()\\]|(?&p_img))*\)))+)\)'
+        r'|\[(?P<link_text>(?:\\.|[^\]\\])+)\]\((?P<link_url>(?:\\.|[^()\\]|(?P<p_link>\((?:\\.|[^()\\]|(?&p_link))*\)))+)\)'
+        r'|\*\*(?:\\.|[^*\\]|\*(?!\*))+\*\*'
+        r'|_(?:\\.|[^_\\])+_'
+        r'|~~(?:\\.|[^~\\]|~(?!~))+~~'
     )
 
     def __init__(self, inputFile, debugMode):
         self.inputFile = inputFile
         self.debugMode = debugMode
-        self.debugger = Debugger(debugMode)
-        # self.debugger.print(self.formatRegexPattern.split("_**regex debug message**_"))
 
     # Parses recursively for nested inline formatting
     def _parseInline(self, text):
@@ -28,16 +29,26 @@ class Parser:
                 tokens.append((text[last:match.start()], 'text'))
             
             part = match.group(0)
-            
+            esc = match.group('esc')
+            imgAlt = match.group('img_alt')
+            linkText = match.group('link_text')
+
+            # Backslash escapes
+            if esc is not None:
+                tokens.append((esc[1], 'text'))
+            # Images 
+            elif imgAlt is not None:
+                alt = self.escapePattern.sub(r'\1', imgAlt)
+                imgUrl = self.escapePattern.sub(r'\1', match.group('img_url'))
+                token = (alt, 'img', imgUrl)
+                tokens.append(token)
             # Links
-            if part.startswith('[') and '](' in part and part.endswith(')'):
-                idx = part.index('](')
-                linkText = part[1:idx]
-                linkUrl = part[idx+2:-1]
-                self.debugger.print((self._parseInline(linkText), 'link', linkUrl))
-                tokens.append((self._parseInline(linkText), 'link', linkUrl))
+            elif linkText is not None:
+                linkUrl = self.escapePattern.sub(r'\1', match.group('link_url'))
+                token = (self._parseInline(linkText), 'link', linkUrl)
+                tokens.append(token)
             # Bold
-            if part.startswith('**') and part.endswith('**') and len(part) > 4:
+            elif part.startswith('**') and part.endswith('**') and len(part) > 4:
                 tokens.append((self._parseInline(part[2:-2]), "b"))
             # Italic
             elif part.startswith('_') and part.endswith('_') and len(part) > 2:
@@ -51,7 +62,6 @@ class Parser:
 
             last = match.end()
 
-        # self.debugger.print(tokens)
         if last < len(text):
             tokens.append((text[last:], 'text'))
         
@@ -83,7 +93,6 @@ class Parser:
     def parse(self):
         with open(self.inputFile, 'r') as file:
             lines = file.read().splitlines()
-            # self.debugger.print(lines)
         
         parsedLines = []
         orderedListCounter = 0
@@ -120,6 +129,4 @@ class Parser:
         if inCodeBlock:
             parsedLines.append(('\n'.join(codeBlockLines), 'codeblock', codeBlockLang))
 
-        # for line in parsedLines:
-        #     self.debugger.print(line)
         return parsedLines

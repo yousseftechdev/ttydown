@@ -21,6 +21,7 @@ int main() {
 ```
 
 [linky time!](https://en.wikipedia.org/wiki/Foo_(bar))
+![Image time!](images.png)
 
 - Unordered 1
 * Unordered 2

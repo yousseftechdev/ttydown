@@ -4,7 +4,6 @@ from pygments import highlight
 from pygments.formatters import Terminal256Formatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
-from utils.debugger import Debugger # type: ignore
 
 class Renderer:
     ansiOpen = {
@@ -34,7 +33,6 @@ class Renderer:
         self.parsedLines = parsedLines
         self.useAnsi = sys.stdout.isatty() if useAnsi is None else useAnsi
         self.debugMode = debugMode
-        self.debugger = Debugger(debugMode)
         self.codeFormatter = Terminal256Formatter(style='monokai')
 
     def _keepCodeStyle(self, line):
@@ -67,6 +65,8 @@ class Renderer:
         parts = []
 
         for token in tokens:
+            if self.debugMode:
+                print(token)
             if len(token) == 3:
                 payload, kind, metadata = token
             else:
@@ -76,6 +76,14 @@ class Renderer:
                 parts.append(payload)
             elif kind == 'code':
                 parts.append(self._color(f'{self.codeBg}{self.codeFg}', payload))
+            elif kind == 'img':
+                alt = payload
+                url = metadata
+                label = alt or url
+                if self.useAnsi:
+                    parts.append(f'\x1b]8;;{url}\x1b[2;35m[img: {label}]\x1b[0m\x1b]8;;\x1b\\')
+                else:
+                    parts.append(f'[img: {label}] ({url})')
             elif kind == 'link':
                 innerTokens = payload
                 url = metadata
@@ -95,8 +103,6 @@ class Renderer:
         return ''.join(parts)
 
     def _renderBlock(self, entry):
-        # self.debugger.print(entry)
-
         if len(entry) > 2: 
             payload, tag, metadata = entry
         else: 
