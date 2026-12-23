@@ -1,11 +1,17 @@
-import re
+import regex
 from utils.debugger import Debugger # type: ignore
 
 class Parser:
     headingPrefixes = ('#', '##', '###', '####', '#####', '######')
     listPrefixes = ('-', '*')
-    orderedListPattern = re.compile(r'^(\d+)\.\s+(.*)$')
-    formatRegexPattern = re.compile(r'(\[[^\]]+\]\([^)]+\)|\*\*.*?\*\*|_[^_]+_|~~.*?~~|`[^`]+`)')
+    orderedListPattern = regex.compile(r'^(\d+)\.\s+(.*)$')
+    formatRegexPattern = regex.compile(
+        r'\[[^\]]+\]\((?:[^()]|(?P<p>\((?:[^()]|(?&p))*\)))+\)'
+        r'|\*\*.*?\*\*'
+        r'|_[^_]+_'
+        r'|~~.*?~~'
+        r'|`[^`]+`'
+    )
 
     def __init__(self, inputFile, debugMode):
         self.inputFile = inputFile
@@ -16,16 +22,20 @@ class Parser:
     # Parses recursively for nested inline formatting
     def _parseInline(self, text):
         tokens = []
-        for part in self.formatRegexPattern.split(text):
-            if not part:
-                continue
+        last = 0
+        for match in self.formatRegexPattern.finditer(text):
+            if match.start() > last:
+                tokens.append((text[last:match.start()], 'text'))
+            
+            part = match.group(0)
+            
             # Links
             if part.startswith('[') and '](' in part and part.endswith(')'):
                 idx = part.index('](')
                 linkText = part[1:idx]
                 linkUrl = part[idx+2:-1]
+                self.debugger.print((self._parseInline(linkText), 'link', linkUrl))
                 tokens.append((self._parseInline(linkText), 'link', linkUrl))
-                continue
             # Bold
             if part.startswith('**') and part.endswith('**') and len(part) > 4:
                 tokens.append((self._parseInline(part[2:-2]), "b"))
@@ -38,32 +48,32 @@ class Parser:
             # Code
             elif part.startswith('`') and part.endswith('`') and len(part) > 2:
                 tokens.append((part[1:-1], "code"))
-            # Unformatted
-            else:
-                tokens.append((part, "text"))
+
+            last = match.end()
 
         # self.debugger.print(tokens)
+        if last < len(text):
+            tokens.append((text[last:], 'text'))
+        
         return tuple(tokens)
 
     # Parses each line seperately
     def _parseLine(self, line, orderedListCounter=0):
-        stripped = line.strip()
-        if not stripped:
-            return None
+        parts = line.split(" ", 1)
+        prefix, rest = parts[0], (parts[1] if len(parts) > 1 else "")
 
-        # Match and check if line is part of an ordered list
+        # Ordered lists
         orderedListMatch = self.orderedListPattern.match(line)
         if orderedListMatch:
             rest = orderedListMatch.group(2)
             return (self._parseInline(rest), 'ol', orderedListCounter)
-
-        parts = line.split(" ", 1)
-        prefix, rest = parts[0], (parts[1] if len(parts) > 1 else "")
-
+        # Headings
         if prefix in self.headingPrefixes and rest:
             return (self._parseInline(rest), f'h{len(prefix)}')
+        # Unordered lists
         if prefix in self.listPrefixes and rest:
             return (self._parseInline(rest), 'ul')
+        # Quotes
         if prefix == '>' and rest:
             return (self._parseInline(rest), 'quote')
 

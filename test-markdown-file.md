@@ -36,4 +36,16 @@ _**bold italic**_
 **a **b** c**
 foo_bar_baz
 
+## Escapes tests with edge cases
+\*not bold\* \*\*also not bold\*\* \_not italic\_ \~~not strike~~
+\`not code` vs `\` vs \\`code`
+**bold with \** and trailing \\**
+_italic with \_ and trailing \\_
+[a \] b \](c)]([https://example.com/foo_(bar](https://example.com/foo_(bar)\)_baz))
+\[not a link](https://example.com)
+\# Not a heading
+\- Not a bullet
+\> Not a quote
+1\. Not an ordered list
+
 Normal text type shi

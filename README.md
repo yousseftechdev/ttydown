@@ -19,9 +19,6 @@ ttydown file.md
 - Backslash escapes
 - HTML tags
 
-## Planned bug fixes:
-- Fix buggy parsing when links have brackets in them
-
 ## Current limitations
 - No different font sizes because of terminal emulator limitations
 

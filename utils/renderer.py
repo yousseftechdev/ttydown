@@ -1,5 +1,5 @@
 import sys
-import re
+import regex
 from pygments import highlight
 from pygments.formatters import Terminal256Formatter
 from pygments.lexers import get_lexer_by_name
@@ -27,8 +27,8 @@ class Renderer:
     }
     codeBg = '\x1b[48;5;236m'
     codeFg = '\x1b[38;5;252m'
-    ansiReset = re.compile(r'\x1b\[((?:00|0|39|49)(?:;(?:00|0|39|49))*)m')
-    ansiSeq = re.compile(r'\x1b\[[0-9;]*m')
+    ansiReset = regex.compile(r'\x1b\[((?:00|0|39|49)(?:;(?:00|0|39|49))*)m')
+    ansiSeq = regex.compile(r'\x1b\[[0-9;]*m')
 
     def __init__(self, parsedLines, debugMode, useAnsi=None):
         self.parsedLines = parsedLines
@@ -44,7 +44,7 @@ class Renderer:
             if any(c in ('00', '0', '49') for c in codes):
                 out += self.codeBg
             if any(c in ('00', '0', '39') for c in codes):
-                out += self.codeBg
+                out += self.codeFg
             return out
         return self.ansiReset.sub(restore, line)
 
@@ -124,14 +124,14 @@ class Renderer:
                 widths = [len(self.ansiSeq.sub('', l)) for l in lines]
                 maxWidth = max(widths, default=0)
 
-            styled = [
-                f'{self.codeBg}{self.codeFg}  {self._keepCodeStyle(l)}{" " * (maxWidth - w)} \x1b[0m'
-                for l, w in zip(lines, widths)
-            ]
-            res = '\n'.join(styled)
-            if lang:
-                res = f'{self.codeBg}{self.codeFg} {lang} \x1b[0m\n' + res
-            return res
+                styled = [
+                    f'{self.codeBg}{self.codeFg}  {self._keepCodeStyle(l)}{" " * (maxWidth - w)} \x1b[0m'
+                    for l, w in zip(lines, widths)
+                ]
+                res = '\n'.join(styled)
+                if lang:
+                    res = f'{self.codeBg}{self.codeFg} {lang} \x1b[0m\n' + res
+                return res
 
         return rendered
 
